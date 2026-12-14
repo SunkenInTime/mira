@@ -1,0 +1,9 @@
+* -text
+*.js diff=javascript
+*.cjs diff=javascript
+*.mjs diff=javascript
+*.py diff=python
+*.html diff=html
+*.css diff=css
+*.png binary
+*.webp binary

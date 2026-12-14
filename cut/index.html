@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mira Vale · Orbital</title>
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Ccircle cx='20' cy='20' r='18' fill='%23ff642d'/%3E%3C/svg%3E">
+</head>
+<body>
+<canvas id="stage" aria-label="Interactive 3D model of Mira Vale. Drag to rotate, scroll to zoom, shift-drag to pan."></canvas>
+<canvas id="draft" aria-hidden="true" hidden></canvas>
+<canvas id="sourceFigure" hidden role="img" aria-label="Original SOMA 30-joint motion, aligned to the current camera"></canvas>
+<div id="loading" role="status" aria-live="polite">
+ <div class="leadFrame" aria-hidden="true"></div>
+ <div class="brand"><svg aria-hidden="true" viewBox="0 0 55 44" fill="none"><g transform="rotate(-34 27 22)"><circle cx="27" cy="22" r="17.8" stroke="currentColor" stroke-width="3.4"/><circle cx="27" cy="22" r="5.25" fill="currentColor"/><path d="M5 15Q-7 22 6 27C19 31 49 30 55 21 44 34 8 35 2 29-3 24 0 19 5 15ZM44 13Q61 18 50 23C41 27 13 28 2 23 11 31 47 32 54 22 57 17 53 14 44 13Z" fill="var(--flare)"/></g></svg><span>ORBITAL</span></div>
+ <div class="openingName" aria-hidden="true"><div class="wordmark">
+ <div class="call"><strong>08</strong> Flight specialist</div>
+ <div class="name">Mira <br>Vale</div><svg class="signature" aria-hidden="true" viewBox="0 0 235 76" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+ <path stroke-width="2.75" d="M6 57C24 34 48 3 51 6S29 60 30 62C33 65 73 8 77 10S45 65 59 54C65 50 69 47 72 46M83 46l-2 3M100 9c-3 17-5 43 4 54C116 38 151 5 165 3S138 26 124 31"/>
+ <path stroke-width="2.15" d="M151 34C144 21 121 50 133 49C142 48 151 32 154 31C148 43 143 48 151 45C170 36 197 8 190 9S151 48 164 45C180 40 194 31 186 31C182 31 171 45 184 44S208 37 224 39M91 71Q153 53 230 48"/>
+</svg>
+</div></div>
+ <div class="loadStatus"><i aria-hidden="true"></i><span id="phase">Preparing studio</span></div>
+ <section id="recovery" hidden>
+  <h2>3D view unavailable</h2>
+  <p id="reason"></p>
+  <div><a id="filmFallback" href="Mira-Showreel.mp4" hidden>Watch showreel <span aria-hidden="true">↗</span></a><a id="stillTurn" href="Mira-Turn.html" hidden>Rotate the stills <span aria-hidden="true">↗</span></a><button id="retry">Try again</button></div>
+ </section>
+</div>
+<div id="ui" inert>
+<header>
+<div class="brand"><svg aria-hidden="true" viewBox="0 0 55 44" fill="none"><g transform="rotate(-34 27 22)"><circle cx="27" cy="22" r="17.8" stroke="currentColor" stroke-width="3.4"/><circle cx="27" cy="22" r="5.25" fill="currentColor"/><path d="M5 15Q-7 22 6 27C19 31 49 30 55 21 44 34 8 35 2 29-3 24 0 19 5 15ZM44 13Q61 18 50 23C41 27 13 28 2 23 11 31 47 32 54 22 57 17 53 14 44 13Z" fill="var(--flare)"/></g></svg><span>ORBITAL</span></div>
+<button id="watch" aria-label="Play the 28-second showreel" title="Play showreel (Q)"><i data-icon="play"></i><span>Showreel</span><small>0:28</small></button>
+<nav class="row" id="views" aria-label="Camera position">
+<button data-view="0">Portrait</button><button data-view="1">Face</button><button data-view="4">Eyes</button><button data-view="2">Suit</button><button data-view="3">Full body</button>
+</nav>
+<div id="lipTools" class="options" role="group" aria-label="Compare lip shapes" hidden>
+<button data-shape="0" title="Original shape and shading">Original</button>
+<button data-shape="1" title="Fuller shape and revised shading">Sculpt</button>
+<i></i>
+<button data-study="mouth" aria-label="Front close-up">Front</button>
+<button data-study="turn" aria-label="Three-quarter close-up">¾</button>
+<button data-study="profile" aria-label="Side close-up">Profile</button>
+<i></i>
+<button id="enamel" title="Inspect the teeth in a grin">Teeth</button>
+<button id="lipTrace" aria-pressed="false" title="Trace the lip border from the portrait">Trace</button>
+<button id="lipSweep" aria-pressed="false" title="Sweep the key light from side to side">Sweep</button>
+</div>
+<div id="handTools" class="options" role="group" aria-label="Hand articulation" hidden>
+<label id="digitTool" title="Choose which finger to bend. Double-click a fingertip to zoom in.">
+  <span id="digitName" aria-hidden="true">All</span>
+  <select id="digitChoice" aria-label="Fingers to bend">
+    <option value="-1">All fingers</option>
+    <option value="4">Thumb</option>
+    <option value="0">Index</option>
+    <option value="1">Middle</option>
+    <option value="2">Ring</option>
+    <option value="3">Little</option>
+  </select>
+</label>
+<button data-curl="-.21" title="Extend the fingers">Open</button>
+<input id="fingerCurl" type="range" min="-.21" max=".94" step=".001" value=".94" aria-label="Finger curl">
+<button data-curl=".94" title="Close the fingers into the palm">Grip</button>
+    <button id="pinch" data-curl=".94" title="Touch the thumb to the index finger">Pinch</button>
+<i></i><button id="flipHand" title="Turn hand over">Back</button>
+<button id="swapHand" aria-label="Other hand" title="Switch hands (X)"><span>Other hand</span></button>
+</div>
+<div class="options" id="eyeTools" role="group" aria-label="Eye inspection">
+<button id="bothEyes" aria-label="Show both eyes" aria-pressed="false" title="Show both eyes (A)"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M1 10q3.9-6 7.7 0-3.8 6-7.7 0Zm10.3 0q3.8-6 7.7 0-3.9 6-7.7 0Z"/><circle cx="4.85" cy="10" r=".68"/><circle cx="15.15" cy="10" r=".68"/></svg>Both</button>
+<button id="zoomIris" aria-label="Iris zoom" aria-pressed="false" title="Inspect the iris (Z)"><svg viewBox="0 0 20 20"><circle cx="8.3" cy="8.3" r="6"/><path d="M12.9 12.9l4.87 4.87M5.6 8.3H11M8.3 5.6V11"/></svg>Iris<span>zoom</span></button>
+<button id="cornea" aria-pressed="false" title="Turn to the side of the cornea (B)"><svg viewBox="0 0 20 20"><path d="M10 2.4C3 2.4 1 7 3 13c1 3.1 3 4.6 7 4.6M10 2.4C15.2 3 18 6.3 18 10s-2.8 7-8 7.6M11 5c1.5 2 1.5 8 0 10M14 7.5q1 2.5 0 5"/></svg>Cornea</button>
+<button id="upperView" aria-label="Inspect the lids from above" aria-pressed="false" title="Inspect eyelids from above (E)"><svg viewBox="0 0 20 20"><path d="M2.4 7q7.6-8.4 15.2 0M1.5 12q8.5-10 17 0-8.5 10-17 0M7 9.1a4 4 0 1 0 6 0"/></svg>Above</button>
+<button id="swapEye" aria-label="Switch eye" title="Move to the other eye (X)"><svg viewBox="0 0 20 20"><path d="M3 6h14l-3-3m3 11H3l3 3"/></svg><span>Switch eye</span></button>
+<button id="sweepKey" aria-label="Sweep light" aria-pressed="false" title="Sweep the light across the eye (S)"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="3.5"/><path d="M10 1v2m0 14v2M1 10h2m14 0h2M3.6 3.6L5 5m10 10 1.4 1.4M3.6 16.4 5 15M15 5l1.4-1.4"/></svg>Sweep<span>light</span></button>
+<button id="cutGlare" aria-label="Cut glare" aria-pressed="false" title="Hide the corneal reflections (C)"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="7.3"/><path d="M3.6 16.4 16.4 3.6M5.9 6.8C6.8 5.6 8 5 9.4 5"/></svg><span>Cut</span> glare</button>
+<button id="showDepth" aria-pressed="false" title="Examine the iris in neutral gray (D)"><svg viewBox="0 0 20 20"><path d="M1.5 6.2 10 2l8.5 4.2L10 10.5 1.5 6.2Zm0 4.1 8.5 4.2 8.5-4.2m-17 4.1 8.5 4.2 8.5-4.2"/></svg>Relief</button>
+<button id="showShade" aria-pressed="false" title="Isolate shadows from the lid, lashes and iris (V)"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="7.3"/><path d="M10 2.7v14.6M13 3.5v13m2.48-11v9"/></svg>Shadows</button>
+</div>
+<div class="row" id="utility">
+<button data-icon="camera" id="save" title="Save a 4K still"></button>
+<button data-icon="hide" id="hide" title="Hide controls (H)"></button>
+<button data-icon="expand" id="full" title="Full screen (F)"></button>
+</div>
+</header>
+<section id="identity">
+<div class="wordmark">
+ <div class="call"><strong>08</strong> Flight specialist</div>
+ <h1>Mira <br>Vale</h1><svg class="signature" aria-hidden="true" viewBox="0 0 235 76" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+ <path stroke-width="2.75" d="M6 57C24 34 48 3 51 6S29 60 30 62C33 65 73 8 77 10S45 65 59 54C65 50 69 47 72 46M83 46l-2 3M100 9c-3 17-5 43 4 54C116 38 151 5 165 3S138 26 124 31"/>
+ <path stroke-width="2.15" d="M151 34C144 21 121 50 133 49C142 48 151 32 154 31C148 43 143 48 151 45C170 36 197 8 190 9S151 48 164 45C180 40 194 31 186 31C182 31 171 45 184 44S208 37 224 39M91 71Q153 53 230 48"/>
+</svg>
+</div>
+<div class="options" id="wardrobe" role="group" aria-label="Flight suit">
+<button data-suit="0"><i></i>Pilot</button><button data-suit="1"><i></i>EVA</button>
+</div>
+<div class="options bodyAngles" role="group" aria-label="Full body angles"><button data-aspect="0">Front</button><button data-aspect="1" title="Three-quarter view" aria-label="Three-quarter view">¾</button><button data-aspect="2">Side</button><button data-aspect="3">Back</button></div>
+</section>
+<div id="touchbar">
+<button id="mode" class="on" title="Drag hair and joints, or orbit freely (I)" aria-pressed="true"><i data-icon="touch"></i><span>Pose</span></button>
+<button id="blow" title="Send a gust through the hair (G)"><i data-icon="wind"></i><span>Gust</span></button>
+</div>
+<nav id="tools" aria-label="Tools">
+<button data-icon="face" data-label="Expression" title="Expression" data-panel="expression"></button>
+<button data-icon="hair" data-label="Hair" title="Hair and movement" data-panel="interact"></button>
+<button data-icon="sun" data-label="Light" title="Lighting" data-panel="lights"></button>
+<button data-icon="cube" data-label="Inspect" title="Materials and detail views" data-panel="surface"></button>
+<i></i>
+<button data-icon="measure" data-label="Guides" id="guides" title="Proportion guides (P)" aria-pressed="false"></button>
+<button data-icon="spin" data-label="Spin" id="auto" title="Turntable (T)" aria-pressed="false"></button>
+<button data-icon="reset" data-label="Reset" id="reset" title="Reset view (R)"></button>
+</nav>
+<aside id="expression" hidden>
+<div class="title">Expression<button data-icon="close" title="Close"></button></div>
+<div class="photos" id="lipPoses" role="group" aria-label="Expression at rest">
+ <button data-lippose="rest"><i class="photo" aria-hidden="true" style="--x:0%;--y:44.44444444444444%"></i>Rest</button>
+ <button data-lippose="warm"><i class="photo" aria-hidden="true" style="--x:33.333333333333336%;--y:44.44444444444444%"></i>Soft</button>
+ <button data-lippose="grin"><i class="photo" aria-hidden="true" style="--x:66.66666666666667%;--y:44.44444444444444%"></i>Grin</button>
+ <button data-lippose="parted"><i class="photo" aria-hidden="true" style="--x:100%;--y:44.44444444444444%"></i>Parted</button>
+ <button id="showTeeth" title="Inspect the teeth in a grin"><i class="photo" aria-hidden="true" style="--x:100%;--y:100%"></i>Teeth</button>
+</div>
+<label>Smile <output id="smileAmount"></output></label><input data-muscle="smile" aria-label="Smile" type="range" min="-1" max="1" step=".01" value="0">
+<label>Jaw <output id="jawAmount"></output></label><input data-muscle="jaw" aria-label="Jaw" type="range" min="-1" max="1" step=".01" value="0">
+<label>Brow lift <output id="browAmount"></output></label><input data-muscle="brow" aria-label="Brow lift" type="range" min="-1" max="1" step=".01" value="0">
+<label>Furrow <output id="frownAmount"></output></label><input data-muscle="frown" aria-label="Furrow" type="range" min="-1" max="1" step=".01" value="0">
+<label>Squint <output id="squintAmount"></output></label><input data-muscle="squint" aria-label="Squint" type="range" min="-1" max="1" step=".01" value="0">
+<div class="preset" role="group" aria-label="Expression studies">
+<button id="wink" title="Play a wink and a grin (W)">Wink</button>
+ <button id="showSmile" title="Pause on the smile in Contact">Smile</button>
+<button id="showJaw" title="Pin up her hair and pause on the Lookout turn">Jawline</button>
+<button id="clearface" title="Clear expression">Clear</button>
+</div>
+</aside>
+<aside id="interact" hidden>
+<div class="title">Hair &amp; motion<button data-icon="close" title="Close"></button></div>
+<div class="photos" id="styles" role="group" aria-label="Hair style">
+ <button data-groom="0"><i class="photo" aria-hidden="true" style="--x:33.333333333333336%;--y:22.22222222222222%"></i>Swept</button>
+ <button data-groom="1"><i class="photo" aria-hidden="true" style="--x:66.66666666666667%;--y:22.22222222222222%"></i>Loose</button>
+ <button data-groom="2"><i class="photo" aria-hidden="true" style="--x:100%;--y:22.22222222222222%"></i>Pinned</button>
+</div>
+<div class="toggle"><label for="tucked">Tuck behind ear</label><input id="tucked" type="checkbox"></div>
+<div class="toggle"><label for="hold">Hold poses</label><input id="hold" type="checkbox"></div>
+<div class="toggle" title="Look toward the camera and react during Idle"><label for="respond">Respond in Idle</label><input id="respond" type="checkbox" checked></div>
+<div class="toggle" title="Let a breeze pass through the hair from time to time during playback"><label for="breeze">Passing breeze</label><input id="breeze" type="checkbox" checked></div>
+<div class="toggle"><label for="track">Follow pointer</label><input id="track" type="checkbox" checked></div>
+<label>Wind <output id="windValue"></output></label><input id="wind" aria-label="Wind" type="range" min="-2" max="2" step=".01" value=".13">
+<label>Gravity <output id="gravityValue"></output></label><input id="gravity" aria-label="Gravity" type="range" min="0" max="1.5" step=".01" value="1">
+<div class="preset"><button id="release">Clear pose</button><button id="settle">Reset hair</button></div>
+</aside>
+<aside id="lights" hidden>
+<div class="title">Lighting<button data-icon="close" title="Close"></button></div>
+<div class="photos" id="setups" role="group" aria-label="Lighting presets">
+ <button data-light="0"><i class="photo" aria-hidden="true" style="--x:0%;--y:33.333333333333336%"></i>Studio</button>
+ <button data-light="1"><i class="photo" aria-hidden="true" style="--x:33.333333333333336%;--y:33.333333333333336%"></i>Eclipse</button>
+ <button data-light="2"><i class="photo" aria-hidden="true" style="--x:66.66666666666667%;--y:33.333333333333336%"></i>Blue hour</button>
+ <button data-light="3"><i class="photo" aria-hidden="true" style="--x:100%;--y:33.333333333333336%"></i>Hangar</button>
+</div>
+<label>Key angle <output id="degrees"></output></label><input id="angle" aria-label="Key light angle" type="range" min="-180" max="180" value="-40">
+<label>Exposure <output id="ev"></output></label><input id="exposure" aria-label="Exposure" type="range" min="-1.5" max="1.5" step=".05" value="0">
+<label>Lens blur <output id="lensValue"></output></label><input id="lens" aria-label="Lens blur" type="range" min="0" max="1.5" step=".01" value=".74">
+<div id="eyePupil"><label for="diameter">Pupil <output id="pupilMM"></output></label>
+<input id="diameter" type="range" aria-label="Pupil diameter in millimeters" min="2.35" max="6.6" step=".05" value="4.2">
+<div class="toggle"><label for="pupilAuto">Respond to light</label><input id="pupilAuto" type="checkbox" checked></div>
+<label for="lid">Lid closure <output id="lidPct">Auto</output></label>
+<input id="lid" aria-label="Minimum lid closure in percent" type="range" min="0" max="100" value="0"></div>
+</aside>
+<aside id="surface" hidden>
+<div class="title">Inspect<button data-icon="close" title="Close"></button></div>
+<div id="inspectTabs" aria-label="Inspection tools" role="group">
+ <button data-page="detail">Close-ups</button><button data-page="body">Body</button><button data-page="material">Materials</button>
+</div>
+<section id="detailPage">
+<div class="photos" id="detailViews" role="group" aria-label="Close-ups"><button data-detail="zipper" title="Pilot zipper and collar"><i class="photo" aria-hidden="true" style="--x:0%;--y:55.55555555555556%"></i>Zipper</button><button data-detail="badge" title="Pilot nameplate"><i class="photo" aria-hidden="true" style="--x:33.333333333333336%;--y:55.55555555555556%"></i>Badge</button><button data-detail="shoulder" title="Pilot sleeve and shoulder"><i class="photo" aria-hidden="true" style="--x:66.66666666666667%;--y:55.55555555555556%"></i>Shoulder</button><button data-detail="dial" title="Follow the flight instrument"><i class="photo" aria-hidden="true" style="--x:100%;--y:55.55555555555556%"></i>Dial</button><button data-detail="yoke" title="Shoulder from above"><i class="photo" aria-hidden="true" style="--x:0%;--y:66.66666666666667%"></i>Yoke</button><button data-detail="hips" title="Rear three-quarter view"><i class="photo" aria-hidden="true" style="--x:33.333333333333336%;--y:66.66666666666667%"></i>Hips</button><button data-detail="lips" title="Lip shape at rest"><i class="photo" aria-hidden="true" style="--x:66.66666666666667%;--y:66.66666666666667%"></i>Lips</button><button id="showEar" title="Pin up her hair and inspect the ear · X switches sides"><i class="photo" aria-hidden="true" style="--x:100%;--y:66.66666666666667%"></i>Ear</button></div>
+<h2>Bend &amp; stride</h2>
+<div class="photos" id="jointViews" role="group" aria-label="Joint close-ups"><button data-joint="elbow" title="Follow the elbow during Salute"><i class="photo" aria-hidden="true" style="--x:0%;--y:77.77777777777777%"></i>Elbow</button><button data-joint="bend" title="Inspect the raised knee in a held pose"><i class="photo" aria-hidden="true" style="--x:33.333333333333336%;--y:77.77777777777777%"></i>Knee</button><button data-joint="knee" title="Follow the knee through Zero G"><i class="photo" aria-hidden="true" style="--x:66.66666666666667%;--y:77.77777777777777%"></i>Deep bend</button><button id="showBoots" title="Shoe profile during Runway"><i class="photo" aria-hidden="true" style="--x:100%;--y:77.77777777777777%"></i>Boots</button></div>
+</section>
+<section id="bodyPage" hidden>
+<div class="photos" id="compactSuits"><button data-suit="0"><i class="photo" aria-hidden="true" style="--x:33.333333333333336%;--y:100%"></i>Pilot</button><button data-suit="1"><i class="photo" aria-hidden="true" style="--x:66.66666666666667%;--y:100%"></i>EVA</button></div>
+<h2>Full body</h2>
+<div class="options bodyAngles" role="group" aria-label="Full body angles"><button data-aspect="0">Front</button><button data-aspect="1" title="Three-quarter view" aria-label="Three-quarter view">¾</button><button data-aspect="2">Side</button><button data-aspect="3">Back</button></div>
+
+<h2>Fixed cameras</h2>
+<div class="options" id="studyViews"><button data-detail="scale" title="Standing pose with a level camera">Scale</button><button id="plate" title="Full profile study at a fixed lens and pose">Profile</button><button id="collarStudy" title="Shoulder and collar study">Collar</button><button id="thighStudy" title="Upper leg study">Thigh</button><button data-joint="hand" title="Inspect the nails and palm · Drag to curl · X switches sides">Hand</button></div>
+<div class="toggle"><label for="sections">Show suit widths in cm</label><input id="sections" type="checkbox"></div>
+<div class="toggle"><button id="links" role="switch" aria-checked="false" aria-pressed="false" title="Joint heights in cm (L)">Show joint heights in cm<i></i></button></div>
+<div class="toggle"><label for="neutral">Neutral stance</label><input id="neutral" type="checkbox"></div>
+<div class="toggle" id="stableRow" hidden><label for="stable">Stop Zero G rotation</label><input id="stable" type="checkbox"></div>
+<div class="toggle"><label for="lengths">Hair pinned up</label><input id="lengths" type="checkbox"></div>
+
+</section>
+<section id="materialPage" hidden>
+<div class="photos" id="finishes" role="group" aria-label="Surface display"><button data-material="0"><i class="photo" aria-hidden="true" style="--x:0%;--y:88.88888888888889%"></i>Final</button><button data-material="1"><i class="photo" aria-hidden="true" style="--x:33.333333333333336%;--y:88.88888888888889%"></i>Clay</button><button data-material="2"><i class="photo" aria-hidden="true" style="--x:66.66666666666667%;--y:88.88888888888889%"></i>Normals</button><button data-material="3" title="Change in fabric area from the rest pattern"><i class="photo" aria-hidden="true" style="--x:100%;--y:88.88888888888889%"></i>Strain</button><button data-material="4"><i class="photo" aria-hidden="true" style="--x:0%;--y:100%"></i>Silhouette</button></div>
+<div id="strainKey" hidden>
+ <div><strong>Panel area</strong><span>vs. rest shape</span></div>
+ <div class="strainBar"></div>
+ <div><span>−25%</span><span>0%</span><span>+25%</span></div>
+</div>
+
+<details><summary>Scene data</summary>
+<div class="stat"><span>Triangles</span><span id="tris">—</span></div><div class="stat"><span>Vertices</span><span id="verts">—</span></div>
+<div class="stat"><span>Dynamic strands</span><span id="strands">24,576</span></div>
+<div class="stat"><span>Renderer</span><span>WebGPU</span></div></details>
+
+</section>
+</aside>
+<footer>
+ <div class="transport">
+  <div class="keys">
+   <button id="prev" data-icon="prev" title="Previous motion ([)"></button>
+   <button id="play" data-icon="pause" title="Play or pause (Space)"></button>
+   <button id="next" data-icon="next" title="Next motion (])"></button>
+  </div>
+  <button id="browse" aria-haspopup="dialog" aria-controls="reel" aria-expanded="false" title="Choose motion">
+   <i class="photo" aria-hidden="true" style="--x:0%;--y:0%"></i>
+   <span><small>Motion</small><b id="clipName">Idle</b></span><i data-icon="up"></i>
+  </button>
+  <div class="seek"><input type="range" min="0" max="8000" step="1" value="0" id="scrub" aria-label="Animation time"></div>
+  <output id="time">00:00 <span>/ 00:08</span></output>
+  <button id="speed" title="Change playback speed">1×</button>
+ </div>
+ <div class="hints"><span id="tip">Drag hair or pose Mira</span><span><i data-icon="drag"></i>Drag background to orbit</span><span><i data-icon="mouse"></i>Scroll to zoom</span><span id="inspectTip">Double-click to inspect</span></div>
+</footer>
+<aside id="reel" hidden aria-labelledby="reelLabel" role="dialog">
+ <div class="title"><span id="reelLabel">Motion</span><button data-icon="close" title="Close"></button></div>
+ <div id="clips" class="photos" role="group" aria-label="Animations">
+  <button data-clip="0"><i class="photo" aria-hidden="true" style="--x:0%;--y:0%"></i><span>Idle</span></button>
+  <button data-clip="5"><i class="photo" aria-hidden="true" style="--x:33.333333333333336%;--y:0%"></i><span>Contact</span></button>
+  <button data-clip="6"><i class="photo" aria-hidden="true" style="--x:66.66666666666667%;--y:0%"></i><span>Runway</span></button>
+  <button hidden data-clip="8"><i class="photo" aria-hidden="true" style="--x:100%;--y:0%"></i><span>Hair tuck</span></button>
+  <button data-clip="9"><i class="photo" aria-hidden="true" style="--x:0%;--y:11.11111111111111%"></i><span>Cuff check</span></button>
+  <button hidden data-clip="1"><i class="photo" aria-hidden="true" style="--x:33.333333333333336%;--y:11.11111111111111%"></i><span>Lookout</span></button>
+  <button hidden data-clip="2"><i class="photo" aria-hidden="true" style="--x:66.66666666666667%;--y:11.11111111111111%"></i><span>Salute</span></button>
+  <button hidden data-clip="3"><i class="photo" aria-hidden="true" style="--x:100%;--y:11.11111111111111%"></i><span>Orrery</span></button>
+  <button data-clip="4"><i class="photo" aria-hidden="true" style="--x:0%;--y:22.22222222222222%"></i><span>Zero G</span></button>
+  <button id="watchTile" title="Play 28-second showreel"><i class="photo" aria-hidden="true" style="--x:66.66666666666667%;--y:44.44444444444444%"><i data-icon="play"></i><small>0:28</small></i><span>Showreel</span></button>
+ </div>
+</aside>
+</div>
+<button id="restore" data-icon="show" title="Show controls (H)"></button><div id="cue" hidden></div><div id="toast" role="status"></div>
+<section id="screening" aria-label="Mira Vale showreel" aria-hidden="true" hidden>
+ <div id="filmBar">
+  <button id="toStudio" title="Return to the studio (Esc)"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M21 12H3m7-7-7 7 7 7"/></svg>Studio</button>
+  <div id="reelTools">
+   <button id="reelClean" title="Hide controls (H)" data-icon="hide"></button>
+   <button id="copyReel" title="Copy link to this shot" aria-label="Copy link to this shot"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m10 14 4-4m-4-2 4-4a4.25 4.25 0 1 1 6 6l-4 4m-2 2-4 4a4.25 4.25 0 0 1-6-6l4-4"/></svg><span>Copy shot</span></button>
+   <a id="saveReel" hidden download="Mira-Showreel.mp4" href="Mira-Showreel.mp4" aria-label="Download silent 28-second portrait MP4" title="Download portrait MP4"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v13m-5-5 5 5 5-5M4 15v5h16v-5"/></svg><span>Save MP4</span></a>
+   <button id="reelFull" data-icon="expand" title="Full screen (F)"></button>
+  </div>
+ </div>
+ <div id="filmDeck">
+  <div id="filmHint">
+    <span id="inspectNotice">Drag to orbit</span><button id="filmReset" title="Restore camera and light (R)" hidden>Reset view</button>
+    <label id="relight" title="Drag to move the key light"><i data-icon="sun"></i><span>Light</span><input id="filmLight" type="range" aria-label="Move key light" value="0" min="-180" max="180" step="1"></label>
+    <button id="exploreShot" title="Take control of this shot in the studio (E)">Explore <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 19 19 5M5 5h14v14"/></svg></button>
+  </div>
+  <div class="filmTransport">
+   <button id="filmPlay" data-icon="pause" title="Pause (Space)"></button>
+   <div id="filmTitle"><small>Mira Vale</small><strong id="shotName">Wink</strong></div>
+   <nav id="shots" aria-label="Jump to shot"></nav>
+   <output id="reelCounter" for="reelScrub">0:00</output><span>0:28</span>
+  </div>
+  <div id="filmTrack">
+   <div id="cutMarks" aria-hidden="true"></div>
+   <input type="range" id="reelScrub" aria-label="Showreel time" value="0" min="0" max="28000" step="1">
+  </div>
+ </div>
+</section>
+<script type="module" src="console.js"></script>
+</body></html>

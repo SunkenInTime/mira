@@ -1,0 +1,574 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Mira Vale · Turntable</title>
+<style>
+__FONT__
+*{box-sizing:border-box}
+:root{color-scheme:dark;--ink:#faf6ee;--muted:#c3cacd;--flare:#ff8450;--trace:#82ead3;
+ --gap:max(4vw,env(safe-area-inset-left),env(safe-area-inset-right));
+ --top:calc(env(safe-area-inset-top) + clamp(12px,3vh,42px));
+ --base:calc(env(safe-area-inset-bottom) + clamp(13px,3vh,50px));--controls:107px;
+ font:500 16px/1.3 Barlow,Arial,sans-serif;color:var(--ink);background:#16191d;-webkit-text-size-adjust:100%}
+body{margin:0;overflow:hidden;user-select:none;-webkit-user-select:none;overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
+body,canvas,main{position:fixed;inset:0;width:100%;height:100%}
+canvas{touch-action:none;cursor:grab}canvas:active{cursor:grabbing}
+main{pointer-events:none;background:linear-gradient(#0b0c10bc,transparent 13%,transparent 81%,#0c0e11c9)}
+a,button,input{pointer-events:auto;cursor:pointer;color:inherit;font:inherit;border:0;background:none;padding:0;text-decoration:none;touch-action:manipulation}
+button{min-height:41px;display:inline-flex;align-items:center;justify-content:center;gap:9px;white-space:nowrap}
+button[aria-pressed=true]{color:var(--flare)}
+:focus-visible{outline:2px solid var(--flare);outline-offset:3px}
+[hidden]{display:none!important}
+svg{display:block;width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
+header,nav,.brand,.actions,footer,.bar,.line,.step,.toggle,.set,.notes{display:flex;align-items:center}
+header,footer{position:absolute;left:var(--gap);right:var(--gap)}
+header{top:var(--top);justify-content:space-between;height:40px}
+.brand{gap:8px;font-weight:600;font-size:16px;letter-spacing:.18em}
+.brand svg{width:43px;height:35px;stroke:none}.brand span{transform:skew(-8deg)}
+header a{height:42px;display:flex;align-items:center;gap:8px;font-weight:600}
+header a svg{width:17px}
+nav{position:absolute;left:50%;transform:translateX(-50%);gap:30px}
+nav button{position:relative;font-weight:600;color:var(--muted)}
+nav button[aria-pressed=true]{color:var(--ink)}
+nav button[aria-pressed=true]:after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;background:var(--flare)}
+#area{position:absolute;top:calc(var(--top) + 43px);bottom:calc(var(--base) + var(--controls));left:0;right:0}
+#mark{position:absolute;left:var(--gap);top:40%;transform:translateY(-50%);width:max-content;font-size:clamp(68px,min(8.6vw,12.5vh),174px)}
+#mark div{font-size:clamp(11px,.13em,19px);font-weight:600;letter-spacing:.12em;text-transform:uppercase;padding-left:4px}
+#mark strong{display:inline-block;background:var(--flare);color:#091213;transform:skew(-8deg);letter-spacing:.03em;padding:1px 5px;margin-right:7px}
+h1{font:italic 600 1em/.83 Flight,Impact,sans-serif;text-transform:uppercase;letter-spacing:-.022em;margin:.11em 0 .32em;text-indent:-.027em}
+.signature{position:absolute;left:.62em;bottom:.065em;width:1.67em;height:auto;stroke:none;color:var(--flare);transform:rotate(-9deg)}
+.actions{position:absolute;right:var(--gap);top:50%;transform:translateY(-50%);flex-direction:column;gap:4px;align-items:flex-end}
+.actions button{min-width:42px;justify-content:flex-end;gap:15px;font-size:15px;text-shadow:0 1px 4px #0006}
+.actions button svg{width:22px}
+#trace[aria-pressed=true]{color:var(--trace)}
+footer{height:var(--controls);bottom:var(--base);justify-content:flex-end;flex-direction:column}
+.bar,.line{width:100%;justify-content:center}
+.bar{gap:25px;white-space:nowrap;margin-bottom:5px}
+.bar button{font-size:15px;color:#c7d0d4}
+.bar button[aria-pressed=true]{color:#fff}
+.bar button[aria-pressed=true]{box-shadow:inset 0 -2px var(--flare)}
+#stops [data-to][aria-pressed=true]{box-shadow:inset 0 -2px var(--trace)}
+#stops [data-zone=Head]{position:relative}
+#stops [data-zone=Head]:before{content:"";position:absolute;left:calc(-.5 * var(--tab-gap));top:27%;height:46%;width:1px;background:#e7f4fc52}
+.guided .bar{gap:var(--tab-gap);--tab-gap:clamp(13px,calc(16vw - 37px),26px)}
+.bar .angles,.bar .stops{display:contents}
+.line{gap:16px;max-width:880px}
+#position{width:75px;text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+#stepBack,#stepNext,#auto{width:38px;flex:none}
+#auto{height:38px;border-radius:50%;min-height:0;background:var(--ink);color:#16191a;margin-right:6px}
+#auto svg{width:18px;fill:currentColor}
+#auto[aria-pressed=true]{background:var(--flare)}
+.track{position:relative;flex:1;height:40px;display:flex;align-items:center;min-width:0}
+#scrub{position:relative;width:100%;height:40px;appearance:none;-webkit-appearance:none;margin:0;touch-action:none}
+.track:before{content:"";width:calc(100% - 8px);left:4px;position:absolute;top:13px;height:14px;
+ background:repeating-linear-gradient(to right,#e3e9ec66 0 1px,transparent 1px var(--pitch,1.05264%))}
+#scrub::-webkit-slider-thumb{appearance:none;height:26px;width:5px;border-radius:3px;background:var(--flare)}
+#scrub::-moz-range-thumb{height:26px;width:5px;border:none;border-radius:3px;background:var(--flare)}
+#tip,.notes{position:absolute;bottom:calc(var(--base) + var(--controls) + 12px);left:var(--gap);font-size:14px;line-height:1.45;color:#d4d7da}
+#tip span{display:block;color:var(--ink);font-weight:600;font-size:16px;margin-bottom:3px}
+.notes{flex-direction:column;align-items:flex-start;max-width:min(240px,22vw);gap:6px}
+.notes a{color:var(--trace);border-bottom:1px solid #7ae5d17d;padding:4px 0;font-variant-numeric:tabular-nums}
+ .notes .choices{display:flex;align-items:center;gap:17px;white-space:nowrap}
+ .choices button{font-size:15px;color:#cbd3d7}
+ .choices button[aria-pressed=true]{color:var(--trace);box-shadow:inset 0 -2px var(--trace)}
+ .notes .choices + a{display:inline-flex;gap:4px}
+ #stops [data-zone]{text-shadow:0 0 5px #0e1417bf}
+#quality{position:absolute;bottom:calc(var(--base) + var(--controls) + 12px);right:var(--gap);font-size:14px;color:var(--muted)}
+#wait{position:absolute;bottom:0;left:0;height:2px;width:0;background:var(--flare)}
+.zoomed #mark,.guided #mark{display:none}
+.guided #tip{display:none}
+.notes,#tip,.bar button,#position{filter:drop-shadow(0 1px 3px #10151a)}
+#minus:disabled{opacity:.45;cursor:default}
+#plus:disabled{opacity:.45;cursor:default}
+body.portrait main,body.zoomed main{background:linear-gradient(#090b1099,transparent 18%,transparent 67%,#090b10e8)}
+@media(hover:hover){button:hover,a:hover,.bar button:hover{color:var(--flare)}}
+@media(max-width:1030px),(max-aspect-ratio:1.2){
+ #mark{font-size:min(8.8vw,10vh)}#mark div{font-size:10px}
+ .actions button span,.brand span{display:none}
+ .actions{right:calc(var(--gap) - 8px)}
+ .actions button{justify-content:center}
+ .notes{max-width:19vw}
+ .notes .choices{gap:12px}
+ .notes .choices button{font-size:14px}
+ #quality{display:none}
+}
+@media(max-width:760px),(max-aspect-ratio:4/5){
+ :root{--gap:max(14px,4vw,env(safe-area-inset-left),env(safe-area-inset-right));--controls:131px;--top:calc(9px + env(safe-area-inset-top));--base:calc(10px + env(safe-area-inset-bottom))}
+ #mark{display:none}
+ .brand svg{width:37px}
+ header a{gap:4px;font-size:14px}
+ header a b{display:none}
+ nav{gap:22px}
+ nav button{font-size:15px}
+ .line{gap:3px}
+ #stepBack,#stepNext{width:32px}
+ #position{width:68px;font-size:15px}
+ #auto{width:34px;height:34px;margin-right:4px}
+ .bar{gap:22px;margin:0 0 2px}
+ .bar button{gap:4px;font-size:14px}
+ #tip,.notes{font-size:13px;bottom:calc(var(--base) + 91px);left:var(--gap);right:var(--gap);align-items:center;margin:0;max-width:none;text-align:center}
+ #tip span{display:none}
+ .notes{font-size:13px;line-height:1.2;gap:16px;bottom:calc(var(--base) + 88px);flex-direction:row;justify-content:center}
+ .notes .choices{gap:16px}
+ .notes .choices button{font-size:14px;min-height:36px}
+ .notes>span{display:none}
+ .notes a{border:0;padding:0}
+ .actions{right:max(2px,env(safe-area-inset-right));gap:0}
+ .actions button{width:41px;height:42px}
+ #area{top:calc(var(--top) + 40px)}
+ body.portrait main,body.zoomed main{background:linear-gradient(#090b1099,transparent 17%,transparent 60%,#090b10ee 90%)}
+ main{background:linear-gradient(#0b0c1080,transparent 10%,transparent 75%,#0c0e11c9)}
+}
+@media(max-height:600px) and (orientation:landscape){
+ :root{--top:4px;--base:6px;--controls:43px}
+ #mark,#tip,#quality,.bar,.notes span{display:none}
+ .notes{position:absolute;left:var(--gap);right:auto;top:auto;bottom:calc(var(--base) + 53px);width:23vw;text-align:left;font-size:12px;flex-direction:column;align-items:flex-start;gap:5px}
+ .notes .choices{gap:12px}
+ .notes .choices button{font-size:13px;min-height:33px}
+ .actions{gap:0}
+ .line{max-width:665px}
+}
+@media(max-width:370px){
+ .bar{gap:16px}
+ .bar button{font-size:13px}
+ .notes{font-size:11.5px}
+ #tip{font-size:12px}
+ nav{gap:13px}
+}
+</style>
+</head>
+<body>
+<canvas id="frame" aria-label="Mira Vale in her Pilot suit. Drag sideways to rotate, or zoom with two fingers."></canvas>
+<main>
+<header>__BRAND__
+ <nav aria-label="View"><button id="body" aria-pressed="true">Full height</button><button id="face" aria-pressed="false">Portrait</button></nav>
+ <a href="./Mira-Depth.html?view=scale" id="live" aria-label="Open the live WebGPU viewer">3D<b> viewer</b> <svg viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></svg></a>
+</header>
+<div id="area"></div>
+<section id="mark"><div><strong>08</strong> Pilot</div><h1>Mira<br>Vale</h1>__SIGN__</section>
+<div class="actions">
+ <button id="trace" aria-pressed="false" title="Compare against the observed outline" aria-label="Reference guides"><span>Guides</span>
+  <svg viewBox="0 0 24 24"><path d="M4 5h16M4 19h16M7 3v18m10-18v18M9 10h5M9 14h5"/></svg>
+ </button>
+ <button id="plus" title="Zoom in" aria-label="Zoom in"><span>Zoom in</span><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5m-10.5-14v8m-4-4h8"/></svg></button>
+ <button id="minus" title="Zoom out" aria-label="Zoom out"><span>Zoom out</span><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5m-9-4h8"/></svg></button>
+ <button id="reset" title="Fit to screen" aria-label="Fit to screen"><span>Fit</span><svg viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></button>
+</div>
+<footer>
+ <div class="bar">
+  <div class="angles" id="angles"><button data-to="0">Front</button><button data-to="12">¾ view</button><button data-to="24">Profile</button><button data-to="48">Back</button></div>
+  <div id="stops" class="stops" hidden><button data-plane="front">Front</button><button data-plane="side">Side</button><button data-plane="back">Back</button><button data-plane="fit" hidden>Left</button><button data-plane="reverse" hidden>Right</button><button data-zone="Head">Head</button><button data-zone="Torso" hidden>Torso</button><button data-zone="Arms">Arms</button><button data-zone="Legs">Legs</button></div>
+ </div>
+ <div class="line">
+  <button id="auto" title="Rotate" aria-label="Rotate" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M6 4v16l13-8Z"/></svg></button>
+  <button id="stepBack" title="Previous angle" aria-label="Previous angle"><svg viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg></button>
+  <div class="track"><input id="scrub" aria-label="Camera angle" type="range" min="0" max="95" value="0"></div>
+  <button id="stepNext" title="Next angle" aria-label="Next angle"><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button>
+  <output id="position" for="scrub">0°</output>
+ </div>
+</footer>
+<div id="tip"><span>Turntable</span>Drag to turn · Pinch or double-tap for detail</div>
+<div class="notes" id="notes" hidden>
+  <div role="group" class="choices" aria-label="Reference">
+   <button id="figure" aria-pressed="true">Figure</button>
+   <button id="fitted" aria-pressed="false">Flight suit</button>
+  </div>
+  <a id="source" target="_blank" rel="noopener noreferrer">Stellar Blade ↗</a>
+  <span>Matched at crown and sole. Heel height estimated.</span>
+ </div>
+<div id="quality"></div>
+<div id="wait" role="progressbar" aria-label="Angles available" aria-valuemin="0" aria-valuemax="149"></div>
+</main>
+<script>
+'use strict'
+const planes=__GUIDE__
+const by=id=>document.getElementById(id)
+const all=selector=>[...document.querySelectorAll(selector)]
+const limit=(n,a,b)=>Math.max(a,Math.min(b,n))
+const mod=n=>(n%96+96)%96
+const bearing=n=>mod(n+48)-48
+const stage=by('frame'),ctx=stage.getContext('2d')
+const pictures=new Map(),cache=new Map()
+const fromURL=new URLSearchParams(location.search)
+let portrait=fromURL.has('face'),tracing=fromURL.has('guides')&&!portrait
+const sets=[[planes.front,planes.side,planes.back],[planes.fit,planes.reverse]]
+let fitted=fromURL.has('fit')||fromURL.has('reverse')
+let guides=sets[+fitted]
+for(const button of all('[data-plane]'))button.dataset.to=planes[button.dataset.plane].plate
+const initial=fitted?(fromURL.has('reverse')?'reverse':'fit'):fromURL.has('back')?'back':fromURL.has('side')?'side':'front'
+let target=portrait?-7:tracing?planes[initial].plate:initial==='back'?48:initial==='side'?24:0
+let lastPortrait=-7,lastBody=0
+let zoom=1,x=0,y=0,last=null,rendered=null,width,height,area,scale
+let zone='All',going=false,dir=1,stamp=0,requested=null,ready=0
+const viewKey=()=>portrait?'F'+(target+26):'B'+mod(target)
+const marks=()=>guides.find(p=>p.plate===target)??guides[0]
+const frameCount=149
+const log=by('wait')
+const quiet=matchMedia('(prefers-reduced-motion:reduce)')
+const coarse=matchMedia('(pointer:coarse)')
+const tune=()=>{
+ by('tip').lastChild.textContent=zoom>1.04?(coarse.matches?'Drag to pan · Double-tap to fit':'Drag to pan · Double-click to fit'):
+  coarse.matches?'Drag to turn · Pinch or double-tap for detail':'Drag to turn · Scroll to zoom'
+}
+tune()
+coarse.addEventListener?.('change',tune)
+by('source').href=planes.source
+function loadPlate(kind,n,b64){
+ const key=kind+n
+ // The offline edition embeds frames. Pages only requests the angles
+ // adjacent to the one being viewed, including on slow connections.
+ pictures.set(key,b64?'data:image/webp;base64,'+b64:'angles/Turn'+(kind==='B'?'Body':'Face')+n+'.webp')
+ ready++
+ log.style.width=100*ready/frameCount+'%'
+ log.setAttribute('aria-valuenow',ready)
+ if(ready===frameCount)log.hidden=true
+ if(!requested||key===viewKey()||ready===frameCount)requestPlate()
+}
+// Keep decoded images local to the current camera. Fast swipes may skip
+// frames. Never let a late decode overwrite a newer requested angle.
+function acquire(key){
+ const url=pictures.get(key)
+ if(!url)return null
+ if(cache.has(key)){
+   const entry=cache.get(key)
+   cache.delete(key);cache.set(key,entry)
+   return entry
+ }
+ const im=new Image()
+ const state={im,key,done:false}
+ im.onload=()=>{
+   state.done=true
+   if(key===requested){last=im;rendered=key;paint()}
+ }
+ im.onerror=()=>{if(key===requested)by('quality').textContent='Could not read this frame'}
+ cache.set(key,state)
+ im.src=url
+ if(cache.size>10)cache.delete(cache.keys().next().value)
+ return state
+}
+function requestPlate(){
+ const key=viewKey()
+ if(!pictures.has(key))return
+ requested=key
+ const shot=acquire(key)
+ if(shot.done){last=shot.im;rendered=key;paint()}
+ for(const step of [1,-1,2]){
+   const i=target+step*dir
+   if(portrait&&Math.abs(i)>26)continue
+   acquire(portrait?'F'+(i+26):'B'+mod(i))
+ }
+}
+function fit(){
+ width=innerWidth;height=innerHeight
+ area=by('area').getBoundingClientRect()
+ scale=Math.min(devicePixelRatio||1,3,Math.sqrt(7000000/(width*height)))
+ stage.width=Math.round(width*scale)
+ stage.height=Math.round(height*scale)
+ ctx.setTransform(scale,0,0,scale,0,0);ctx.imageSmoothingQuality='high'
+ paint()
+}
+function aperture(){
+ // Keep the same projection at all longitudes. Side bearings never
+ // grow just because a profile occupies less of the picture.
+ const aspect=portrait?1.2:.48
+ const top=area.top,sw=width<700?width-17:width-74
+ const base=portrait?Math.min(height*1.275,width*2.31):Math.min(area.height,sw/aspect)
+ const h=zoom*base,w=h*aspect
+ const sx=width/2-(width<760?5:0)
+ const sy=portrait?top+base*.422:top+area.height/2
+ const mx=Math.max(0,(w-base*aspect)*.45)
+ const my=Math.max(0,h/2-base/2)
+ x=limit(x,-mx,mx);y=limit(y,-my,my)
+ return {a:sx+x-w/2,b:sy+y-h/2,w,h,sx,sy,base}
+}
+function paint(){
+ if(!last||!area||rendered[0]!==viewKey()[0])return
+ const {a,b,w,h}=aperture()
+ const sw=last.naturalWidth,sh=last.naturalHeight
+ const floor=b+h,edge=a+w
+ ctx.save()
+ ctx.fillStyle='#0c1014';ctx.fillRect(0,0,width,height)
+ // Extend the actual studio at the margins, behind the typography.
+ if(a>0)ctx.drawImage(last,0,0,2,sh,0,b,a+1,h)
+ if(edge<width)ctx.drawImage(last,sw-2,0,2,sh,edge-1,b,width-edge+1,h)
+ ctx.drawImage(last,a,b,w,h)
+ if(b>0)ctx.drawImage(stage,0,Math.ceil((b+2)*scale),stage.width,2,0,0,width,b+.6)
+ const vignette=ctx.createLinearGradient(0,0,width,0)
+ const m=limit((width-w)/(2*width)+.08,.065,.46)
+ const mid=width<700?'#0a101582':'#080c10c5'
+ vignette.addColorStop(0,mid);vignette.addColorStop(m,'#0a101500')
+ vignette.addColorStop(1-m,'#0a101500');vignette.addColorStop(1,mid)
+ ctx.fillStyle=vignette;ctx.fillRect(0,0,width,height)
+ const fade=portrait?Math.min(255,h*.24):Math.min(125,Math.max(33,h*.098))
+ const base=ctx.createLinearGradient(0,floor-fade,0,floor-1)
+ base.addColorStop(0,'#0c101400');base.addColorStop(.66,'#0c101441');base.addColorStop(1,'#0c1014')
+ ctx.fillStyle=base;ctx.fillRect(0,0,width,height)
+ if(tracing&&rendered===viewKey())outline(a,b,w,h)
+ ctx.restore()
+}
+function outline(a,b,w,h){
+ const mark=marks(),[cx,top,bottom]=mark.at
+ const unit=(bottom-top)/(mark.floor-mark.top)
+ const px=u=>a+w*(cx+unit*(u-mark.center))/1008
+ const py=v=>b+h*(top+unit*(v-mark.top))/2100
+ const small=width<750
+ ctx.save();ctx.beginPath();ctx.rect(0,area.top,width,area.height);ctx.clip()
+ const txt=small?10.6:12.5
+ ctx.font='600 '+txt+'px Barlow, sans-serif'
+ ctx.textBaseline='middle'
+ ctx.shadowColor='#11191a';ctx.shadowBlur=3
+ const left=Math.max(10,Math.min(width*.5-43,a+w*.094))
+ const right=Math.min(width-(small?42:102),a+.92*w)
+ let prev=-100
+ for(const [title,v] of mark.guides){
+   const yy=py(v)
+   if(yy<area.top+4||yy>area.bottom-4||yy-prev<txt+2)continue
+   prev=yy
+   const label=Math.max(6,left-ctx.measureText(title).width-7)
+   ctx.textAlign='left'
+   ctx.fillStyle='#f9f6eb'
+   ctx.fillText(title,label,yy)
+   ctx.beginPath();ctx.setLineDash([2,4])
+   const start=label+ctx.measureText(title).width+5
+   ctx.moveTo(start,yy);ctx.lineTo(right,yy)
+   ctx.lineWidth=.9;ctx.strokeStyle='#f9f6eba2';ctx.stroke()
+ }
+ ctx.shadowBlur=2;ctx.setLineDash([]);ctx.lineJoin='round';ctx.lineCap='round'
+ // The same single registration is applied to every observed point.
+ // No warping of individual parts and no mirrored supporting leg.
+ const contours=mark.legs?mark.paths.concat([1,2,3,4].map(i=>mark.legs.map(l=>[l[i],l[0]]))):mark.paths
+ ctx.beginPath()
+ for(const pts of contours){
+   ctx.moveTo(px(pts[0][0]),py(pts[0][1]))
+   for(const [u,v] of pts.slice(1))ctx.lineTo(px(u),py(v))
+ }
+ ctx.lineWidth=small?1.17:1.52;ctx.strokeStyle='#82ead3';ctx.stroke()
+ ctx.restore()
+}
+function changeMode(){
+ const angle=portrait?target:bearing(target)
+ by('body').setAttribute('aria-pressed',!portrait)
+ by('face').setAttribute('aria-pressed',portrait)
+ by('trace').hidden=portrait
+ by('trace').setAttribute('aria-pressed',tracing)
+ document.body.classList.toggle('guided',tracing)
+ document.body.classList.toggle('portrait',portrait)
+ by('minus').disabled=zoom===1;by('plus').disabled=zoom===4
+ by('notes').hidden=!tracing
+ by('angles').hidden=tracing
+ by('stops').hidden=!tracing
+ const degrees=+(angle*3.75).toFixed(2)
+ by('live').href='./Mira-Depth.html?view='+(portrait?'headshot':'scale')+'&yaw='+degrees
+ by('position').textContent=(degrees===-180?'180':degrees)+'°'
+ by('position').setAttribute('aria-label','Viewing angle '+degrees+' degrees')
+ const label=fitted?(marks()===planes.fit?'Left profile':'Right profile'):(marks()===planes.front?'Front':marks()===planes.back?'Back':'Side')
+ by('quality').textContent=tracing?'Reference · '+label:portrait?'53 angles':'96 angles'
+ by('figure').setAttribute('aria-pressed',!fitted)
+ by('fitted').setAttribute('aria-pressed',fitted)
+ by('stops').querySelector('[data-zone="Torso"]').hidden=!fitted
+ for(const button of all('[data-to]')){
+    button.hidden=button.dataset.plane?!guides.includes(planes[button.dataset.plane]):portrait&&+button.dataset.to===48
+    button.setAttribute('aria-pressed',+button.dataset.to===(portrait?Math.abs(target):mod(target)))
+ }
+ for(const button of all('[data-zone]'))button.setAttribute('aria-pressed',button.dataset.zone===zone)
+ const scrub=by('scrub')
+ scrub.min=portrait?-26:-48
+ scrub.max=portrait?26:47
+ scrub.value=angle
+ scrub.setAttribute('aria-valuetext',degrees+' degrees')
+ scrub.parentElement.style.setProperty('--pitch',(100/(+scrub.max- +scrub.min))+'%')
+ const seconds=Math.floor(marks().time)
+ const time=Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0')
+ by('source').href=planes.source.replace(/([?&]t=)\d+s/,'$1'+seconds+'s')
+ by('source').textContent='Stellar Blade · '+time+' ↗'
+ by('source').setAttribute('aria-label','View Stellar Blade footage at '+time+' in a new tab')
+ document.body.classList.toggle('zoomed',zoom>1.27)
+ tune()
+}
+function pointTo(n,direction=1,keep=false){
+ if(!keep)tracing=false
+ dir=direction;target=portrait?limit(Math.round(n),-26,26):mod(Math.round(n))
+ changeMode()
+ requestPlate()
+}
+function pause(){
+ going=false;stamp=0
+ by('auto').setAttribute('aria-pressed','false')
+ by('auto').title='Rotate';by('auto').setAttribute('aria-label','Rotate')
+ by('auto').querySelector('path').setAttribute('d','M6 4v16l13-8Z')
+}
+function step(now){
+ if(!going)return
+ if(now-stamp>=(quiet.matches?190:86)){
+   const next=target+dir
+   if(portrait&&Math.abs(next)>26)dir*=-1
+   if(pictures.has(portrait?'F'+(26+target+dir):'B'+mod(target+dir))){
+     stamp=now
+     pointTo(target+dir,dir)
+   }
+ }
+ requestAnimationFrame(step)
+}
+by('auto').onclick=()=>{
+ if(going){pause();return}
+ if(tracing){tracing=false;home()}
+ going=true;by('auto').setAttribute('aria-pressed','true')
+ by('auto').title='Pause';by('auto').setAttribute('aria-label','Pause')
+ by('auto').querySelector('path').setAttribute('d','M6 4h3v16H6zM15 4h3v16h-3z')
+ requestAnimationFrame(step)
+}
+function rotate(n){
+ pause()
+ if(tracing){
+   const next=guides.indexOf(marks())+n
+   setMark(guides[(next+guides.length)%guides.length].plate)
+   return
+ }
+ pointTo(target+n,n)
+}
+function choose(face){
+ pause()
+ if(portrait===face){home();return}
+ if(face)lastBody=target;else lastPortrait=target
+ portrait=face;tracing=false
+ zoom=1;x=y=0;zone='All'
+ pointTo(face?lastPortrait:lastBody,dir)
+}
+by('body').onclick=()=>choose(false)
+by('face').onclick=()=>choose(true)
+by('stepBack').onclick=()=>rotate(-1);by('stepNext').onclick=()=>rotate(1)
+by('scrub').oninput=e=>{
+ pause();pointTo(+e.target.value,bearing(target)>+e.target.value?-1:1)
+}
+function setMark(n){
+ pause();tracing=true;pointTo(n,1,true)
+ if(zone&&zone!=='All')focusOn(zone)
+}
+function closest(){
+ const distance=m=>Math.abs(bearing(target-m.plate))
+ setMark(guides.reduce((a,b)=>distance(a)<=distance(b)?a:b).plate)
+}
+function guideSet(second){
+ if(second===fitted)return
+ fitted=second
+ guides=sets[+fitted]
+ if(zone==='Torso'&&!second)zone='Arms'
+ closest()
+}
+by('figure').onclick=()=>guideSet(false)
+by('fitted').onclick=()=>guideSet(true)
+by('trace').onclick=()=>{
+ if(tracing){tracing=false;changeMode();paint()}
+ else closest()
+}
+for(const button of all('[data-to]'))button.onclick=()=>{
+ if(tracing){setMark(+button.dataset.to);return}
+ pause();pointTo((portrait?-1:1)*Number(button.dataset.to))
+}
+function home(){
+ zoom=1;x=y=0;zone='All';changeMode();paint()
+}
+by('reset').onclick=()=>{pause();home()}
+for(const button of all('[data-zone]'))button.onclick=()=>{
+ if(zone===button.dataset.zone){home();return}
+ focusOn(button.dataset.zone)
+}
+function focusOn(areaName){
+ zone=areaName
+ const m=marks(),{base}=aperture()
+ const mid=zone==='Head'?.1:zone==='Torso'?.286:zone==='Arms'?.349:.703
+ const boundary=zone==='Head'?.142:zone==='Torso'?.2:m===planes.side||fitted?.231:.32
+ const reach=zone==='Head'?3.88:zone==='Torso'?2.96:zone==='Arms'?2.09:1.97
+ zoom=Math.max(1,Math.min(reach,(width-49)/(boundary*base),area.height*reach/base))
+ x=0
+ y=zoom*base*(.5-(m.at[1]+mid*(m.at[2]-m.at[1]))/2100)
+ changeMode();paint()
+}
+function magnify(f,fx,fy){
+ const {sx,sy,base}=aperture(),z=limit(zoom*f,1,4),factor=z/zoom
+ // Button zoom follows the portrait. Gesture zoom stays on the picked detail.
+ if(portrait&&fy==null)fy=sy-.29*base
+ x=x*factor+((fx??sx)-sx)*(1-factor)
+ y=y*factor+((fy??sy)-sy)*(1-factor)
+ zoom=z;zone=zoom===1?'All':''
+ changeMode();paint()
+}
+by('plus').onclick=()=>magnify(1.41)
+by('minus').onclick=()=>magnify(1/1.41)
+stage.onwheel=e=>{
+ e.preventDefault()
+ magnify(Math.exp(-.0016*limit(e.deltaY*(e.deltaMode===1?20:1),-350,350)),e.clientX,e.clientY)
+}
+window.addEventListener('keydown',e=>{
+ if(e.metaKey||e.altKey||e.ctrlKey||e.target===by('scrub'))return
+ if(e.key==='ArrowLeft'||e.key==='ArrowRight')rotate(e.key==='ArrowLeft'?-1:1)
+ if(e.key==='Escape'||e.key==='0')home()
+ if(e.key==='+'||e.key==='=')magnify(1.41)
+ if(e.key==='-')magnify(1/1.41)
+ if(e.key===' '&&!e.target.closest?.('button,a')){e.preventDefault();by('auto').click()}
+ if(e.key==='g'&&!portrait)by('trace').click()
+})
+const points=new Map()
+let down=null,lastTap=null,spread=null
+function begin(){
+ const [a,b]=points.values()
+ if(!a){down=spread=null;return}
+ down={...a,t:target,px:x,py:y,pan:a.shift||tracing||zoom>1.04,tap:!b}
+ if(b)spread={z:zoom,dist:Math.hypot(b.x-a.x,b.y-a.y),x:(a.x+b.x)/2,y:(a.y+b.y)/2}
+}
+stage.onpointerdown=e=>{
+ pause()
+ if(e.isTrusted)stage.setPointerCapture(e.pointerId)
+ points.set(e.pointerId,{x:e.clientX,y:e.clientY,shift:e.shiftKey})
+ begin()
+}
+stage.onpointermove=e=>{
+ const p=points.get(e.pointerId)
+ if(!p||!down)return
+ const dx=e.clientX-down.x,dy=e.clientY-down.y
+ p.x=e.clientX;p.y=e.clientY
+ if(Math.abs(dx)+Math.abs(dy)>5)down.tap=false
+ if(points.size>1){
+   const [a,b]=points.values()
+   const cx=(a.x+b.x)/2,cy=(a.y+b.y)/2
+   const r=spread.z*Math.hypot(b.x-a.x,b.y-a.y)/Math.max(17,spread.dist)
+   x+=cx-spread.x;y+=cy-spread.y
+   spread.x=cx;spread.y=cy
+   magnify(r/zoom,cx,cy)
+ }else if(down.pan){
+   x=down.px+dx;y=down.py+dy
+   if(zone){zone='';changeMode()}
+   paint()
+ }else{
+   const n=down.t-Math.round(dx/limit(width/47,7.5,16))
+   if(n!==target)pointTo(n,Math.sign(bearing(n-target))||dir)
+ }
+}
+stage.onpointerup=stage.onpointercancel=stage.onlostpointercapture=e=>{
+ if(!points.has(e.pointerId))return
+ const p=points.get(e.pointerId),time=performance.now()
+ const single=points.size===1&&down?.tap&&e.type==='pointerup'
+ points.delete(e.pointerId)
+ begin()
+ if(down)down.tap=false
+ if(single){
+   if(lastTap&&time-lastTap.time<340&&Math.hypot(lastTap.x-p.x,lastTap.y-p.y)<26){
+     if(zoom>1.1)home();else magnify(2.22,p.x,p.y)
+     lastTap=null
+   }else lastTap={...p,time}
+ }else lastTap=null
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()})
+window.addEventListener('resize',fit)
+document.fonts.ready.then(paint)
+fit();changeMode()
+if(tracing){
+ const crop=all('[data-zone]').find(b=>fromURL.has(b.dataset.zone.toLowerCase()))
+ if(crop&&!crop.hidden)focusOn(crop.dataset.zone)
+}
+</script>
+__IMAGES__
+</body>
+</html>
